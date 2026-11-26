@@ -36,7 +36,9 @@ from modules.database import (
 )
 
 
+# ==========================================
 # PAGE CONFIGURATION
+# ==========================================
 
 st.set_page_config(
     page_title="DBUU Academic Assistant",
@@ -45,29 +47,152 @@ st.set_page_config(
 )
 
 
-# CUSTOM CSS
+# ==========================================
+# CUSTOM CSS - LIGHT AND DARK MODE SUPPORT
+# ==========================================
 
 st.markdown("""
 <style>
+
+/* Main page spacing */
+
 .block-container {
     padding-top: 2rem;
 }
 
-.stButton button {
-    width: 100%;
-    border-radius: 8px;
-    height: 42px;
-    font-weight: 600;
+
+/* Sidebar theme compatibility */
+
+section[data-testid="stSidebar"] {
+    background-color: var(--secondary-background-color);
 }
 
-[data-testid="stSidebar"] {
-    background-color: #eef2f8;
+
+/* Text visibility */
+
+.stMarkdown,
+.stMarkdown p,
+.stMarkdown li,
+.stCaption,
+[data-testid="stCaptionContainer"],
+[data-testid="stWidgetLabel"],
+[data-testid="stMetricLabel"],
+[data-testid="stMetricValue"],
+[data-testid="stMetricDelta"],
+[data-testid="stHeader"],
+[data-testid="stSubheader"],
+[data-testid="stMarkdownContainer"] {
+    color: var(--text-color);
 }
+
+
+/* Buttons and Download buttons */
+
+.stButton > button,
+.stDownloadButton > button {
+
+    width: 100%;
+    min-height: 42px;
+
+    border-radius: 8px;
+
+    font-weight: 600;
+
+    color: var(--text-color) !important;
+
+    background-color:
+        var(--secondary-background-color) !important;
+
+    border: 1px solid
+        var(--secondary-border-color, var(--text-color)) !important;
+}
+
+
+/* Button hover effect */
+
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+
+    border: 1px solid var(--primary-color) !important;
+
+    color: var(--primary-color) !important;
+}
+
+
+/* Button focus */
+
+.stButton > button:focus,
+.stDownloadButton > button:focus {
+
+    outline: 2px solid var(--primary-color) !important;
+
+    outline-offset: 2px;
+}
+
+
+/* Input fields */
+
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox [data-baseweb="select"] > div,
+.stChatInput textarea {
+
+    color: var(--text-color) !important;
+
+    background-color:
+        var(--secondary-background-color) !important;
+
+    border-color:
+        var(--secondary-border-color, var(--text-color)) !important;
+}
+
+
+/* Chat messages and expanders */
+
+[data-testid="stChatMessage"],
+[data-testid="stExpander"] {
+
+    color: var(--text-color);
+
+    border-color:
+        var(--secondary-border-color, var(--text-color));
+}
+
+
+/* Source document expander text */
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p {
+
+    color: var(--text-color) !important;
+}
+
+
+/* Disabled buttons */
+
+.stButton > button:disabled,
+.stDownloadButton > button:disabled {
+
+    opacity: 0.55;
+
+    color: var(--text-color) !important;
+}
+
+
+/* Links */
+
+.stMarkdown a {
+
+    color: var(--primary-color);
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 
+# ==========================================
 # PDF CHAT EXPORT FUNCTION
+# ==========================================
 
 def create_chat_pdf(messages, conversation_id):
 
@@ -123,7 +248,10 @@ def create_chat_pdf(messages, conversation_id):
     )
 
     story.append(
-        Paragraph("Chat Conversation History", styles["Heading2"])
+        Paragraph(
+            "Chat Conversation History",
+            styles["Heading2"]
+        )
     )
 
     story.append(
@@ -138,7 +266,10 @@ def create_chat_pdf(messages, conversation_id):
     if not messages:
 
         story.append(
-            Paragraph("No messages available in this conversation.", message_style)
+            Paragraph(
+                "No messages available in this conversation.",
+                message_style
+            )
         )
 
     for index, message in enumerate(messages, start=1):
@@ -146,19 +277,29 @@ def create_chat_pdf(messages, conversation_id):
         role = message["role"]
 
         if role == "user":
+
             heading = f"Student - Message {index}"
+
         else:
+
             heading = f"DBUU Assistant - Message {index}"
 
         story.append(
-            Paragraph(escape(heading), heading_style)
+            Paragraph(
+                escape(heading),
+                heading_style
+            )
         )
 
         content = escape(str(message["content"]))
+
         content = content.replace("\n", "<br/>")
 
         story.append(
-            Paragraph(content, message_style)
+            Paragraph(
+                content,
+                message_style
+            )
         )
 
         # ADD SOURCE INFORMATION
@@ -168,10 +309,16 @@ def create_chat_pdf(messages, conversation_id):
         if sources:
 
             story.append(
-                Paragraph("Source Documents:", heading_style)
+                Paragraph(
+                    "Source Documents:",
+                    heading_style
+                )
             )
 
-            for source_number, source in enumerate(sources, start=1):
+            for source_number, source in enumerate(
+                sources,
+                start=1
+            ):
 
                 source_info = source.get("source", "")
 
@@ -229,21 +376,28 @@ def create_chat_pdf(messages, conversation_id):
     return buffer.getvalue()
 
 
+# ==========================================
 # DATABASE INITIALIZATION
+# ==========================================
 
 initialize_db()
 
 
+# ==========================================
 # LOAD KNOWLEDGE BASE
+# ==========================================
 
 @st.cache_resource
 def load_knowledge_base():
 
     project_folder = Path(__file__).parent
+
     data_folder = project_folder / "data"
 
     all_chunks = []
+
     document_names = []
+
     chunk_sources = []
 
     for filename in os.listdir(data_folder):
@@ -272,7 +426,10 @@ def load_knowledge_base():
                         })
 
     if not all_chunks:
-        raise ValueError("No readable text found in PDF documents.")
+
+        raise ValueError(
+            "No readable text found in PDF documents."
+        )
 
     embeddings, vectorizer = create_vector_store(all_chunks)
 
@@ -285,7 +442,9 @@ def load_knowledge_base():
     )
 
 
+# ==========================================
 # CONVERSATION INITIALIZATION
+# ==========================================
 
 if "current_conversation_id" not in st.session_state:
 
@@ -293,7 +452,9 @@ if "current_conversation_id" not in st.session_state:
 
     if conversations:
 
-        st.session_state.current_conversation_id = conversations[0][0]
+        st.session_state.current_conversation_id = (
+            conversations[0][0]
+        )
 
     else:
 
@@ -304,7 +465,9 @@ if "current_conversation_id" not in st.session_state:
         st.session_state.current_conversation_id = new_id
 
 
+# ==========================================
 # MAIN APPLICATION
+# ==========================================
 
 try:
 
@@ -315,7 +478,9 @@ try:
         )
 
 
+    # ======================================
     # SIDEBAR
+    # ======================================
 
     with st.sidebar:
 
@@ -324,6 +489,8 @@ try:
         st.caption("Academic Advisory System")
 
         st.markdown("---")
+
+        # NEW CHAT
 
         if st.button("➕ New Chat"):
 
@@ -336,9 +503,13 @@ try:
             st.rerun()
 
 
+        # PREVIOUS CONVERSATIONS
+
         conversations = get_conversations()
 
-        conversation_ids = [item[0] for item in conversations]
+        conversation_ids = [
+            item[0] for item in conversations
+        ]
 
         current_id = st.session_state.current_conversation_id
 
@@ -348,7 +519,9 @@ try:
 
             conversations = get_conversations()
 
-            conversation_ids = [item[0] for item in conversations]
+            conversation_ids = [
+                item[0] for item in conversations
+            ]
 
 
         st.subheader("🕘 Previous Conversations")
@@ -368,6 +541,8 @@ try:
             st.rerun()
 
 
+        # CLEAR CHAT
+
         if st.button("🗑️ Clear Current Chat"):
 
             clear_conversation(current_id)
@@ -375,7 +550,9 @@ try:
             st.rerun()
 
 
-        # DOWNLOAD CHAT HISTORY AS PDF
+        # ==================================
+        # PDF EXPORT
+        # ==================================
 
         st.markdown("---")
 
@@ -406,16 +583,28 @@ try:
                 use_container_width=True
             )
 
-            st.caption("No messages available to download.")
+            st.caption(
+                "No messages available to download."
+            )
 
+
+        # ==================================
+        # KNOWLEDGE BASE
+        # ==================================
 
         st.markdown("---")
 
         st.subheader("📚 Knowledge Base")
 
-        st.metric("Total PDF Documents", len(documents))
+        st.metric(
+            "Total PDF Documents",
+            len(documents)
+        )
 
-        st.metric("Total Text Chunks", len(chunks))
+        st.metric(
+            "Total Text Chunks",
+            len(chunks)
+        )
 
 
         with st.expander("View Uploaded Documents"):
@@ -432,14 +621,18 @@ try:
         st.caption("Developed for DBUU Students")
 
 
+    # ======================================
     # LOAD CURRENT CONVERSATION
+    # ======================================
 
     conversation_id = st.session_state.current_conversation_id
 
     messages = get_messages(conversation_id)
 
 
+    # ======================================
     # DASHBOARD
+    # ======================================
 
     st.title("🎓 Smart Academic Advisory Chatbot")
 
@@ -452,21 +645,34 @@ try:
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric("📚 Academic Documents", len(documents))
+    col1.metric(
+        "📚 Academic Documents",
+        len(documents)
+    )
 
-    col2.metric("🧩 Knowledge Chunks", len(chunks))
+    col2.metric(
+        "🧩 Knowledge Chunks",
+        len(chunks)
+    )
 
-    col3.metric("💬 Chat Messages", len(messages))
+    col3.metric(
+        "💬 Chat Messages",
+        len(messages)
+    )
 
     st.markdown("---")
 
 
+    # ======================================
     # CHAT INTERFACE
+    # ======================================
 
     st.subheader("💬 Academic Chat")
 
 
+    # ======================================
     # DISPLAY CHAT HISTORY
+    # ======================================
 
     for message in messages:
 
@@ -475,13 +681,16 @@ try:
             st.write(message["content"])
 
 
-            # DISPLAY SOURCE DOCUMENTS
+            # SOURCE DOCUMENTS
 
             if message["sources"]:
 
                 with st.expander("📚 View Source Documents"):
 
-                    for i, source in enumerate(message["sources"], 1):
+                    for i, source in enumerate(
+                        message["sources"],
+                        1
+                    ):
 
                         st.markdown(f"**Source {i}**")
 
@@ -489,13 +698,22 @@ try:
 
                         if isinstance(source_info, dict):
 
-                            st.write("📄 PDF:", source_info["filename"])
+                            st.write(
+                                "📄 PDF:",
+                                source_info["filename"]
+                            )
 
-                            st.write("📑 Page:", source_info["page"])
+                            st.write(
+                                "📑 Page:",
+                                source_info["page"]
+                            )
 
                         else:
 
-                            st.write("📄 PDF:", source_info)
+                            st.write(
+                                "📄 PDF:",
+                                source_info
+                            )
 
                             st.caption(
                                 "Page number unavailable for this older message."
@@ -506,13 +724,19 @@ try:
                         st.markdown("---")
 
 
+            # ==================================
             # FEEDBACK SYSTEM
+            # ==================================
 
             if message["role"] == "assistant":
 
-                st.markdown("**Was this answer helpful?**")
+                st.markdown(
+                    "**Was this answer helpful?**"
+                )
 
-                current_feedback = get_feedback(message["id"])
+                current_feedback = get_feedback(
+                    message["id"]
+                )
 
                 col1, col2 = st.columns(2)
 
@@ -523,7 +747,10 @@ try:
                         key=f"helpful_{message['id']}"
                     ):
 
-                        save_feedback(message["id"], "Helpful")
+                        save_feedback(
+                            message["id"],
+                            "Helpful"
+                        )
 
                         st.rerun()
 
@@ -535,7 +762,10 @@ try:
                         key=f"not_helpful_{message['id']}"
                     ):
 
-                        save_feedback(message["id"], "Not Helpful")
+                        save_feedback(
+                            message["id"],
+                            "Not Helpful"
+                        )
 
                         st.rerun()
 
@@ -547,14 +777,20 @@ try:
                     )
 
 
+    # ======================================
     # USER INPUT
+    # ======================================
 
-    question = st.chat_input("Ask your academic question...")
+    question = st.chat_input(
+        "Ask your academic question..."
+    )
 
 
     if question:
 
-        previous_messages = get_messages(conversation_id)
+        previous_messages = get_messages(
+            conversation_id
+        )
 
         chat_history = previous_messages[-6:]
 
@@ -568,7 +804,11 @@ try:
 
         try:
 
-            with st.spinner("Searching academic documents..."):
+            # SEARCH DOCUMENTS
+
+            with st.spinner(
+                "Searching academic documents..."
+            ):
 
                 results = search_documents(
                     question,
@@ -601,7 +841,11 @@ try:
                 )
 
 
-                with st.spinner("Gemini is generating your answer..."):
+                # GEMINI RESPONSE
+
+                with st.spinner(
+                    "Gemini is generating your answer..."
+                ):
 
                     answer = generate_answer(
                         question,
@@ -620,7 +864,9 @@ try:
 
         except Exception as e:
 
-            error_message = f"Something went wrong: {str(e)}"
+            error_message = (
+                f"Something went wrong: {str(e)}"
+            )
 
             save_message(
                 conversation_id,
@@ -634,6 +880,8 @@ try:
 
 except Exception as e:
 
-    st.error("Something went wrong while loading the chatbot.")
+    st.error(
+        "Something went wrong while loading the chatbot."
+    )
 
     st.exception(e)
