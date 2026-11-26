@@ -1,0 +1,20 @@
+# API Keys and secrets
+.env
+
+# Python environment
+venv/
+__pycache__/
+*.pyc
+
+# Local database
+chat_history.db
+
+# IDE files
+.vscode/
+
+# Local academic PDFs
+data/*.pdf
+
+# Generated files
+.DS_Store
+Thumbs.db
