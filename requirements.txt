@@ -2,3 +2,4 @@ reportlab
 python-dotenv
 google-genai
 pypdf
+scikit-learn
