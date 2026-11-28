@@ -13,7 +13,7 @@ if not api_key:
 client = genai.Client(api_key=api_key)
 
 
-def generate_answer(question, context, chat_history=None):
+def generate_answer(question, context=None, chat_history=None):
 
     history_text = ""
 
@@ -21,29 +21,59 @@ def generate_answer(question, context, chat_history=None):
         for message in chat_history[-6:]:
             role = message["role"].upper()
             content = message["content"]
+
             history_text += f"\n{role}: {content}\n"
 
+    if context:
+        academic_context = context
+    else:
+        academic_context = "No relevant academic information was retrieved."
+
     prompt = f"""
-    You are a Smart Academic Advisory Assistant for DBUU students.
+You are a friendly and intelligent AI assistant for DBUU students.
 
-    RULES:
-    1. Answer factual questions using only retrieved academic context.
-    2. Use conversation history only to understand follow-up questions.
-    3. Never treat previous AI answers as verified facts.
-    4. Never invent university rules or academic information.
-    5. If information is unavailable, clearly mention it.
+You have TWO capabilities:
 
-    Previous Conversation:
-    {history_text}
+1. GENERAL CHAT:
+- Talk naturally like ChatGPT.
+- Answer greetings, casual conversations and general questions.
+- Explain programming, technology, science and other subjects.
+- Help with coding, writing, brainstorming and study planning.
+- Be friendly, helpful and conversational.
+- You can answer general knowledge questions using your knowledge.
 
-    Retrieved Academic Context:
-    {context}
+2. ACADEMIC ASSISTANCE:
+- Answer DBUU-specific questions using the retrieved academic context.
+- This includes attendance, examination rules, academic calendar,
+  placement guidelines and course information.
+- Never invent DBUU rules, dates, deadlines or policies.
+- If the required information is missing from the context,
+  clearly say that the available DBUU documents do not contain it.
+- Do not present general knowledge as an official DBUU rule.
 
-    Current Student Question:
-    {question}
+IMPORTANT BEHAVIOUR:
 
-    Give a clear, simple and accurate answer.
-    """
+- First understand what the student is asking.
+- If it is casual conversation or a general question,
+  respond normally without forcing academic context into the answer.
+- If it is a DBUU-specific factual question,
+  use the retrieved academic context.
+- If it is a follow-up question, understand it using conversation history.
+- Never treat previous AI responses as verified facts.
+- Use simple, clear and student-friendly language.
+- Match the language of the student's question when appropriate.
+
+Previous Conversation:
+{history_text}
+
+Retrieved Academic Context:
+{academic_context}
+
+Current Student Question:
+{question}
+
+Now provide the most helpful and accurate response.
+"""
 
     models = [
         "gemini-3.8-flash",
@@ -62,7 +92,10 @@ def generate_answer(question, context, chat_history=None):
                     contents=prompt
                 )
 
-                return response.text
+                if response.text:
+                    return response.text
+
+                return "I couldn't generate a response. Please try again."
 
             except Exception as e:
 
